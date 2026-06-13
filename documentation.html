@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkedIn AI Agent — Documentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #d2a8ff;
+    --warn: #f0883e;
+    --red: #ff7b72;
+    --sidebar-w: 260px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: var(--sidebar-w);
+    height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #0077b5, #58a6ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+  .sidebar-logo h1 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .sidebar-logo p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .nav-section {
+    padding: 16px 12px 4px;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 8px;
+    margin-bottom: 4px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+
+  .nav-link:hover { background: var(--bg3); color: var(--text); }
+  .nav-link.active { background: rgba(88,166,255,0.1); color: var(--accent); }
+
+  .nav-link .num {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 16px;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 90;
+  }
+
+  .topbar-breadcrumb {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .topbar-breadcrumb span { color: var(--text); }
+
+  .topbar-badges {
+    display: flex;
+    gap: 8px;
+  }
+
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+
+  .badge-blue { color: var(--accent); border-color: var(--accent); background: rgba(88,166,255,0.08); }
+  .badge-green { color: var(--accent2); border-color: var(--accent2); background: rgba(63,185,80,0.08); }
+
+  /* ── CONTENT ── */
+  .content {
+    padding: 48px 48px 80px;
+    max-width: 860px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    margin-bottom: 56px;
+    padding: 40px;
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a1f28 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #0077b5, #58a6ff, #3fb950);
+  }
+
+  .hero-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: rgba(88,166,255,0.1);
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #e6edf3, #58a6ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 600px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .hero-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stack-pill {
+    padding: 4px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── SECTIONS ── */
+  .doc-section {
+    margin-bottom: 64px;
+    scroll-margin-top: 80px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #0077b5, #58a6ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .section-header h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 28px 0 12px;
+  }
+
+  h3::before {
+    content: '▸ ';
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  p { margin-bottom: 12px; color: #c9d1d9; }
+
+  /* ── CODE ── */
+  pre {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+    position: relative;
+  }
+
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px; right: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #e6edf3;
+  }
+
+  p code, li code {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    color: var(--accent3);
+  }
+
+  .kw { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .cmt { color: #8b949e; font-style: italic; }
+  .fn { color: #d2a8ff; }
+  .num2 { color: #79c0ff; }
+  .key { color: #7ee787; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; border-radius: 8px; border: 1px solid var(--border); }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    background: var(--bg3);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 10px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid #21262d;
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  td:first-child { font-weight: 600; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap; }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .callout-blue { background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.2); color: #a5c8f0; }
+  .callout-green { background: rgba(63,185,80,0.08); border: 1px solid rgba(63,185,80,0.2); color: #7ee787; }
+  .callout-warn { background: rgba(240,136,62,0.08); border: 1px solid rgba(240,136,62,0.2); color: #f0883e; }
+
+  /* ── STEPS ── */
+  .steps { margin: 16px 0; }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .step::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 32px;
+    bottom: -20px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .step:last-child::before { display: none; }
+
+  .step-num {
+    width: 32px; height: 32px;
+    background: var(--bg3);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .step-body { padding-top: 6px; flex: 1; }
+  .step-body p { margin-bottom: 8px; }
+
+  /* ── FLOW ── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 20px 0;
+  }
+
+  .flow-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .flow-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 32px;
+    flex-shrink: 0;
+  }
+
+  .flow-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg2);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+
+  .flow-connector {
+    width: 2px;
+    height: 32px;
+    background: linear-gradient(var(--accent), var(--border));
+    margin: 2px 0;
+  }
+
+  .flow-content {
+    padding-bottom: 8px;
+    flex: 1;
+  }
+
+  .flow-node {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent3);
+    margin-bottom: 4px;
+  }
+
+  .flow-desc { font-size: 13px; color: var(--muted); }
+
+  /* ── CHALLENGE CARDS ── */
+  .challenge-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .challenge-card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .challenge-card h3::before { display: none; }
+
+  .challenge-label {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+
+  .label-symptom { background: rgba(255,123,114,0.1); color: var(--red); }
+  .label-cause { background: rgba(240,136,62,0.1); color: var(--warn); }
+  .label-fix { background: rgba(63,185,80,0.1); color: var(--accent2); }
+
+  .challenge-row { margin-bottom: 10px; }
+  .challenge-row p { margin: 0; font-size: 13px; }
+
+  /* ── UL/OL ── */
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  li { margin-bottom: 6px; font-size: 14px; color: #c9d1d9; }
+  li::marker { color: var(--accent); }
+
+  /* ── API SECTION ── */
+  .api-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 40px;
+    overflow: hidden;
+  }
+
+  .api-card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .api-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .api-card-body { padding: 24px; }
+
+  .api-card h3 { margin-top: 0; }
+
+  /* ── FOOTER ── */
+  .doc-footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; }
+    .content { padding: 24px 20px; }
+    .topbar { padding: 12px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🤖</div>
+    <h1>LinkedIn AI Agent</h1>
+    <p>Technical Documentation</p>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <a class="nav-link active" href="#about"><span class="num">1</span> About This Project</a>
+    <a class="nav-link" href="#workflow"><span class="num">2</span> How It Works</a>
+    <a class="nav-link" href="#prerequisites"><span class="num">3</span> Prerequisites</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">API Setup</div>
+    <a class="nav-link" href="#openai"><span class="num">4.1</span> OpenAI</a>
+    <a class="nav-link" href="#apify"><span class="num">4.2</span> Apify</a>
+    <a class="nav-link" href="#twilio"><span class="num">4.3</span> Twilio WhatsApp</a>
+    <a class="nav-link" href="#linkedin"><span class="num">4.4</span> LinkedIn API</a>
+    <a class="nav-link" href="#redis"><span class="num">4.5</span> Redis</a>
+    <a class="nav-link" href="#webhook"><span class="num">4.6</span> Webhook URL</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Setup & Deploy</div>
+    <a class="nav-link" href="#setup"><span class="num">5</span> Project Setup</a>
+    <a class="nav-link" href="#deploy"><span class="num">6</span> Deploy to Render</a>
+    <a class="nav-link" href="#structure"><span class="num">7</span> Project Structure</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Reference</div>
+    <a class="nav-link" href="#challenges"><span class="num">8</span> Challenges & Fixes</a>
+    <a class="nav-link" href="#usage"><span class="num">9</span> How to Use</a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-breadcrumb">linkedin-agent / <span>docs</span></div>
+    <div class="topbar-badges">
+      <span class="badge badge-blue">LangGraph</span>
+      <span class="badge badge-green">FastAPI</span>
+      <span class="badge badge-blue">OpenAI</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-tag">Personal Project · AI Engineering</div>
+      <h1>LinkedIn AI Agent</h1>
+      <p>A fully autonomous pipeline that scrapes AI news, generates LinkedIn posts in your personal voice, sends drafts to WhatsApp for approval, and publishes directly to LinkedIn — twice a week, hands-free.</p>
+      <div class="hero-stack">
+        <span class="stack-pill">LangGraph</span>
+        <span class="stack-pill">FastAPI</span>
+        <span class="stack-pill">OpenAI GPT-4o-mini</span>
+        <span class="stack-pill">Apify</span>
+        <span class="stack-pill">Twilio WhatsApp</span>
+        <span class="stack-pill">Redis</span>
+        <span class="stack-pill">LinkedIn API</span>
+        <span class="stack-pill">Render</span>
+      </div>
+    </div>
+
+    <!-- SECTION 1: ABOUT -->
+    <div class="doc-section" id="about">
+      <div class="section-header">
+        <div class="section-num">1</div>
+        <h2>About This Project</h2>
+      </div>
+
+      <p>LinkedIn AI Agent is a production-grade agentic pipeline built with LangGraph and FastAPI. It runs on a schedule, finds relevant AI content from trusted sources, uses OpenAI to write posts that sound like you — not like AI — and waits for your WhatsApp approval before publishing.</p>
+
+      <p>You stay in control with a single reply. Everything else is automated.</p>
+
+      <h3>Key Capabilities</h3>
+      <ul>
+        <li>Autonomous news scraping from 4 AI-focused sources via Apify</li>
+        <li>AI post generation with a detailed personal style prompt</li>
+        <li>LLM-based quality verification before human review</li>
+        <li>WhatsApp approval loop — reply <code>Y</code>, <code>E: instruction</code>, or <code>S</code></li>
+        <li>Direct LinkedIn publishing via UGC Posts API</li>
+        <li>Full state persistence in Redis between pipeline stages</li>
+        <li>Deployable on Render free tier with cron-job.org scheduling</li>
+      </ul>
+
+      <h3>Tech Stack</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Component</th><th>Technology</th></tr></thead>
+          <tbody>
+            <tr><td>Agent Framework</td><td>LangGraph, LangChain</td></tr>
+            <tr><td>LLM</td><td>OpenAI GPT-4o-mini</td></tr>
+            <tr><td>Web Scraping</td><td>Apify website-content-crawler</td></tr>
+            <tr><td>Backend API</td><td>FastAPI, Uvicorn</td></tr>
+            <tr><td>Scheduling</td><td>APScheduler or cron-job.org</td></tr>
+            <tr><td>Human Approval</td><td>Twilio WhatsApp API</td></tr>
+            <tr><td>State Storage</td><td>Redis</td></tr>
+            <tr><td>LinkedIn Publishing</td><td>LinkedIn UGC Posts API (OAuth2)</td></tr>
+            <tr><td>Deployment</td><td>Render (web + managed Redis)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 2: WORKFLOW -->
+    <div class="doc-section" id="workflow">
+      <div class="section-header">
+        <div class="section-num">2</div>
+        <h2>How It Works</h2>
+      </div>
+
+      <p>The agent is a LangGraph state machine. Each stage is a node. Conditional edges route the flow based on outcomes at each stage.</p>
+
+      <h3>Pipeline Flow</h3>
+      <div class="flow">
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">scrape_node</div><div class="flow-desc">Apify crawls 4 AI news sources. Returns up to 10 articles with URL, title, and markdown content.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">filter_node</div><div class="flow-desc">Scores articles by keyword relevance (ai, llm, rag, agent, openai...) and selects top 3.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">generate_node</div><div class="flow-desc">Sends the top article to OpenAI with a detailed style prompt. Writes a post in Vetri's personal voice.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">verify_node</div><div class="flow-desc">Uses a second LLM call to check post quality: word count, tone, structure, hashtags, no buzzwords.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">human_approval_node</div><div class="flow-desc">Saves full agent state to Redis. Sends draft to WhatsApp via Twilio. Graph ends here and waits.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+          <div class="flow-content"><div class="flow-node">webhook /whatsapp</div><div class="flow-desc">Twilio forwards your Y/E/S reply. Webhook reads state from Redis and handles the action.</div></div>
+        </div>
+        <div class="flow-item">
+          <div class="flow-line"><div class="flow-dot" style="background:var(--accent2)"></div></div>
+          <div class="flow-content"><div class="flow-node" style="color:var(--accent2)">post_node</div><div class="flow-desc">Publishes to LinkedIn via UGC Posts API. Sends confirmation with post URL via WhatsApp.</div></div>
+        </div>
+      </div>
+
+      <h3>Routing Logic</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>After Node</th><th>Condition</th><th>Next</th></tr></thead>
+          <tbody>
+            <tr><td>verify_node</td><td>passed = true</td><td>human_approval_node</td></tr>
+            <tr><td>verify_node</td><td>failed, retry &lt; 1</td><td>generate_node (with feedback)</td></tr>
+            <tr><td>verify_node</td><td>failed, retry &ge; 1</td><td>end</td></tr>
+            <tr><td>webhook</td><td>reply = Y</td><td>post_to_linkedin directly</td></tr>
+            <tr><td>webhook</td><td>reply = E: instruction</td><td>run_agent() with edit instruction</td></tr>
+            <tr><td>webhook</td><td>reply = S</td><td>session deleted, nothing posted</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-blue">
+        <span class="callout-icon">💡</span>
+        <div>Redis acts as the memory bridge between the graph and the webhook. The graph saves full state to Redis before ending. The webhook reads it back to post to LinkedIn — no LangGraph checkpointer needed.</div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: PREREQUISITES -->
+    <div class="doc-section" id="prerequisites">
+      <div class="section-header">
+        <div class="section-num">3</div>
+        <h2>Prerequisites</h2>
+      </div>
+
+      <p>You need credentials from 5 services. Each is covered step by step in Section 4.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Service</th><th>What You Need</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td>OpenAI</td><td>API key for GPT-4o-mini</td><td>~$0.0003/run</td></tr>
+            <tr><td>Apify</td><td>API token for website-content-crawler</td><td>Free tier ($5/mo)</td></tr>
+            <tr><td>Twilio</td><td>Account SID, Auth Token, sandbox number</td><td>Free sandbox</td></tr>
+            <tr><td>LinkedIn</td><td>OAuth2 access token + Person URN</td><td>Free</td></tr>
+            <tr><td>Redis</td><td>Connection URL</td><td>Free (local or Render)</td></tr>
+            <tr><td>Webhook URL</td><td>Public HTTPS URL → /webhook/whatsapp</td><td>Free (localtunnel / Render)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <span class="callout-icon">⚠️</span>
+        <div>Never commit your <code>.env</code> file to GitHub. Add it to <code>.gitignore</code> before your first push.</div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: API SETUP -->
+    <div class="doc-section" id="openai">
+      <div class="section-header">
+        <div class="section-num">4</div>
+        <h2>API Setup Guides</h2>
+      </div>
+
+      <!-- 4.1 OpenAI -->
+      <div class="api-card">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#1a1a2e;">🧠</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.1 OpenAI API Key</div>
+            <div style="font-size:12px;color:var(--muted);">Used for post generation and quality verification</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <p>OpenAI powers two nodes: <code>generate_node</code> writes the post and <code>verify_node</code> checks its quality. Uses <code>gpt-4o-mini</code> — fast and cheap at ~$0.0003 per full run.</p>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>platform.openai.com</strong> and sign in or create an account.</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>Click your profile icon → <strong>API Keys</strong> → <strong>Create new secret key</strong>.</p></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>Copy the key immediately — it will not be shown again.</p></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-body"><p>Add billing under <strong>Settings → Billing</strong>. Set a $5/month usage limit under <strong>Settings → Limits</strong>.</p></div></div>
+          </div>
+          <pre data-lang="env"><code>OPENAI_API_KEY=<span class="str">sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+OPENAI_MODEL=<span class="str">gpt-4o-mini</span></code></pre>
+        </div>
+      </div>
+
+      <!-- 4.2 Apify -->
+      <div class="api-card" id="apify">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#1a1f0a;">🕷️</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.2 Apify API Token</div>
+            <div style="font-size:12px;color:var(--muted);">Used to scrape AI news from 4 sources</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <p>Apify runs the <code>website-content-crawler</code> actor which scrapes TLDR AI, HuggingFace Blog, DeepLearning.AI, and Simon Willison's blog, returning structured content with title, URL, and markdown text.</p>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>apify.com</strong> and create a free account.</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>Click your username → <strong>Settings → Integrations</strong>.</p></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>Under <strong>Personal API tokens</strong>, click <strong>Create personal API token</strong> and copy it.</p></div></div>
+          </div>
+          <div class="callout callout-blue">
+            <span class="callout-icon">💡</span>
+            <div>Free tier gives $5 of compute per month. Each scrape costs ~$0.05–0.10. Two runs/week = ~$0.40–0.80/month — well within the free tier.</div>
+          </div>
+          <div class="callout callout-warn">
+            <span class="callout-icon">⚠️</span>
+            <div>Use <code>run.default_dataset_id</code> (attribute access), NOT <code>run["defaultDatasetId"]</code> (dict access). The run object is not subscriptable — this was the root cause of the empty articles bug.</div>
+          </div>
+          <pre data-lang="env"><code>APIFY_API_TOKEN=<span class="str">apify_api_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></code></pre>
+        </div>
+      </div>
+
+      <!-- 4.3 Twilio -->
+      <div class="api-card" id="twilio">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#1a0f1a;">📱</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.3 Twilio WhatsApp</div>
+            <div style="font-size:12px;color:var(--muted);">Used to send drafts and receive approvals via WhatsApp</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <p>Twilio sends the generated post to your WhatsApp and forwards your reply (<code>Y</code>/<code>E</code>/<code>S</code>) to the webhook endpoint.</p>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>twilio.com</strong> and create a free account. Find your <strong>Account SID</strong> and <strong>Auth Token</strong> on the dashboard.</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>Go to <strong>Messaging → Try it out → Send a WhatsApp message</strong> to access the sandbox.</p></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>Send the <code>join &lt;keyword&gt;</code> message from your WhatsApp to activate the sandbox.</p></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-body"><p>Under <strong>Sandbox Settings</strong>, set the webhook URL to your public URL + <code>/webhook/whatsapp</code>, method POST.</p></div></div>
+          </div>
+          <pre data-lang="env"><code>TWILIO_ACCOUNT_SID=<span class="str">ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+TWILIO_AUTH_TOKEN=<span class="str">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+TWILIO_WHATSAPP_FROM=<span class="str">whatsapp:+14155238886</span>
+YOUR_WHATSAPP_NUMBER=<span class="str">whatsapp:+1xxxxxxxxxx</span></code></pre>
+        </div>
+      </div>
+
+      <!-- 4.4 LinkedIn -->
+      <div class="api-card" id="linkedin">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#0a1520;">💼</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.4 LinkedIn API</div>
+            <div style="font-size:12px;color:var(--muted);">Used to publish posts via UGC Posts API (OAuth2)</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <p>The LinkedIn UGC Posts API publishes posts directly to your profile. You need an OAuth2 access token and your Person URN.</p>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>linkedin.com/developers</strong> → <strong>Create App</strong>. Fill in app name (e.g. <code>linkedin-agent</code>), associate with a LinkedIn Page, and upload any logo.</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>Under <strong>Auth</strong>, note your <strong>Client ID</strong> and <strong>Client Secret</strong>. Under <strong>OAuth 2.0 settings</strong>, add redirect URL: <code>http://localhost:8000/callback</code></p></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>Under <strong>Products</strong>, request access to <strong>Share on LinkedIn</strong> and <strong>Sign In with LinkedIn using OpenID Connect</strong>. Wait for approval (usually instant).</p></div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-body"><p>Build the authorization URL and open it in your browser:</p>
+              <pre data-lang="url" style="white-space:pre-wrap;word-break:break-all;"><code>https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=http://localhost:8000/callback&scope=openid%20profile%20w_member_social</code></pre>
+              <p>LinkedIn will ask you to allow permissions — click <strong>Allow</strong>. Your browser will redirect to <code>localhost:8000/callback?code=XXXXXX</code>. Copy the <code>code</code> value from the URL.</p>
+            </div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-body"><p>Exchange the code for an access token. Run this in your terminal (replace the placeholders):</p>
+              <pre data-lang="bash"><code>curl -X POST https://www.linkedin.com/oauth/v2/accessToken \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=authorization_code" \
+  -d "code=YOUR_CODE_FROM_URL" \
+  -d "client_id=YOUR_CLIENT_ID" \
+  -d "client_secret=YOUR_CLIENT_SECRET" \
+  -d "redirect_uri=http://localhost:8000/callback"</code></pre>
+              <p>The response will contain <code>access_token</code> — copy it into your <code>.env</code> as <code>LINKEDIN_ACCESS_TOKEN</code>.</p>
+            </div></div>
+            <div class="step"><div class="step-num">6</div><div class="step-body"><p>Get your Person URN by calling the profile API with your new token:</p>
+              <pre data-lang="bash"><code>curl -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  https://api.linkedin.com/v2/userinfo</code></pre>
+              <p>The response contains <code>"sub": "xxxxxxxx"</code> — your Person URN is <code>urn:li:person:xxxxxxxx</code>. Add this to <code>.env</code> as <code>LINKEDIN_URN</code>.</p>
+            </div></div>
+          </div>
+          <div class="callout callout-warn">
+            <span class="callout-icon">⚠️</span>
+            <div>LinkedIn access tokens expire after <strong>60 days</strong>. Re-run <code>get_linkedin_token.py</code> and update <code>LINKEDIN_ACCESS_TOKEN</code> in Render environment variables every 60 days.</div>
+          </div>
+          <pre data-lang="env"><code>LINKEDIN_ACCESS_TOKEN=<span class="str">AQxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+LINKEDIN_URN=<span class="str">urn:li:person:xxxxxxxxxxxxxxxx</span></code></pre>
+        </div>
+      </div>
+
+      <!-- 4.5 Redis -->
+      <div class="api-card" id="redis">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#1a0a0a;">🔴</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.5 Redis</div>
+            <div style="font-size:12px;color:var(--muted);">Used to persist agent state between pipeline and webhook</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <p>Redis stores the full agent state (draft post, articles, session ID, cost) between <code>human_approval_node</code> and the WhatsApp webhook. State expires after 1 hour if no reply is received.</p>
+          <h3>Local install (Windows)</h3>
+          <pre data-lang="bash"><code><span class="cmt"># Install</span>
+winget install Redis.Redis
+
+<span class="cmt"># Verify in a new terminal</span>
+redis-cli ping
+<span class="cmt"># Expected: PONG</span></code></pre>
+          <div class="callout callout-warn">
+            <span class="callout-icon">⚠️</span>
+            <div>Always initialize with <code>protocol=2</code> to avoid the HELLO command error on older Redis versions: <code>redis.from_url(url, protocol=2)</code></div>
+          </div>
+          <pre data-lang="env"><code>REDIS_URL=<span class="str">redis://localhost:6379</span></code></pre>
+        </div>
+      </div>
+
+      <!-- 4.6 Webhook -->
+      <div class="api-card" id="webhook">
+        <div class="api-card-header">
+          <div class="api-icon" style="background:#0a1510;">🔗</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">4.6 Webhook Base URL</div>
+            <div style="font-size:12px;color:var(--muted);">Public HTTPS URL that Twilio uses to forward WhatsApp replies</div>
+          </div>
+        </div>
+        <div class="api-card-body">
+          <h3>Local development — localtunnel</h3>
+          <pre data-lang="bash"><code><span class="cmt"># Install</span>
+npm install -g localtunnel
+
+<span class="cmt"># Run (keep this terminal open)</span>
+lt --port 8000
+<span class="cmt"># Outputs: your url is: https://xxxx.loca.lt</span></code></pre>
+          <div class="callout callout-warn">
+            <span class="callout-icon">⚠️</span>
+            <div>Localtunnel gives a new URL every restart. Update both <code>.env</code> and the Twilio webhook setting each time. For a stable URL during development, use <strong>ngrok</strong> instead.</div>
+          </div>
+
+          <h3>Alternative — ngrok (stable URL)</h3>
+          <div class="steps">
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>ngrok.com</strong>, create a free account, and copy your <strong>Authtoken</strong> from the dashboard.</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>Install ngrok:</p>
+              <pre data-lang="bash"><code>winget install ngrok</code></pre>
+            </div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>Add your authtoken (one time only):</p>
+              <pre data-lang="bash"><code>ngrok config add-authtoken YOUR_AUTHTOKEN</code></pre>
+            </div></div>
+            <div class="step"><div class="step-num">4</div><div class="step-body"><p>Start the tunnel:</p>
+              <pre data-lang="bash"><code>ngrok http 8000</code></pre>
+              <p>Copy the <code>https://xxxx.ngrok-free.app</code> URL — this stays the same every restart on the free static domain.</p>
+            </div></div>
+            <div class="step"><div class="step-num">5</div><div class="step-body"><p>Update <code>.env</code> and Twilio webhook with the ngrok URL. You only need to do this once.</p></div></div>
+          </div>
+
+          <h3>Trigger a Manual Run (Local Development)</h3>
+          <p>With your server running, open a new terminal and run:</p>
+          <pre data-lang="bash"><code><span class="cmt"># Trigger the agent manually</span>
+curl -X POST http://127.0.0.1:8000/run
+
+<span class="cmt"># Or open Swagger UI in browser</span>
+http://127.0.0.1:8000/docs
+<span class="cmt"># Click POST /run → Try it out → Execute</span></code></pre>
+          <div class="callout callout-blue">
+            <span class="callout-icon">💡</span>
+            <div>Always use <code>http://127.0.0.1:8000/run</code> for local testing — not the ngrok/localtunnel URL. The tunnel URL is only for Twilio to reach your webhook.</div>
+          </div>
+          
+          <h3>Production — Render</h3>
+          <p>Once deployed, your permanent URL is <code>https://linkedin-agent.onrender.com</code>. Set this in Twilio once and it never changes.</p>
+          <pre data-lang="env"><code>WEBHOOK_BASE_URL=<span class="str">https://your-url.loca.lt</span></code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: SETUP -->
+    <div class="doc-section" id="setup">
+      <div class="section-header">
+        <div class="section-num">5</div>
+        <h2>Project Setup</h2>
+      </div>
+
+      <h3>Clone and Install</h3>
+      <pre data-lang="bash"><code>git clone https://github.com/Vetrivel07/linkedin-agent
+cd linkedin-agent
+
+<span class="cmt"># Install uv if needed</span>
+pip install uv
+
+<span class="cmt"># Create venv and install all dependencies</span>
+uv venv
+uv sync</code></pre>
+
+      <h3>Environment Variables</h3>
+      <p>Create a <code>.env</code> file in the project root:</p>
+      <pre data-lang=".env"><code><span class="cmt"># OpenAI</span>
+OPENAI_API_KEY=sk-proj-xxxxxxxx
+OPENAI_MODEL=gpt-4o-mini
+
+<span class="cmt"># Apify</span>
+APIFY_API_TOKEN=apify_api_xxxxxxxx
+
+<span class="cmt"># Twilio</span>
+TWILIO_ACCOUNT_SID=ACxxxxxxxx
+TWILIO_AUTH_TOKEN=xxxxxxxx
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+YOUR_WHATSAPP_NUMBER=whatsapp:+1xxxxxxxxxx
+
+<span class="cmt"># LinkedIn</span>
+LINKEDIN_ACCESS_TOKEN=AQxxxxxxxx
+LINKEDIN_URN=urn:li:person:xxxxxxxx
+
+<span class="cmt"># Redis</span>
+REDIS_URL=redis://localhost:6379
+
+<span class="cmt"># App</span>
+WEBHOOK_BASE_URL=https://your-url.loca.lt
+APP_ENV=development</code></pre>
+
+      <div class="callout callout-blue">
+        <span class="callout-icon">📌</span>
+        <div>.env rules: No quotes around values. No spaces around <code>=</code>. No inline comments after values. Comments on their own line only, starting with <code>#</code>.</div>
+      </div>
+
+      <h3>Run Locally</h3>
+      <p>You need 3 terminals running simultaneously:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Terminal</th><th>Command</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>redis-server</td><td>State storage (auto-runs as Windows service after winget install)</td></tr>
+            <tr><td>2</td><td>uvicorn api.main:app --port 8000</td><td>FastAPI server (no --reload for full runs)</td></tr>
+            <tr><td>3</td><td>lt --port 8000</td><td>Public tunnel for Twilio webhook</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Trigger a Manual Run</h3>
+      <pre data-lang="bash"><code><span class="cmt"># curl</span>
+curl -X POST http://127.0.0.1:8000/run
+
+<span class="cmt"># or open Swagger UI</span>
+http://127.0.0.1:8000/docs</code></pre>
+
+      <h3>Expected Terminal Output</h3>
+      <pre data-lang="output"><code><span class="key">>>>  scraped: 10 articles</span>
+<span class="key">>>>  filter_node: got 10 articles</span>
+<span class="key">>>>  filter_node: ranked top 3 articles</span>
+<span class="key">>>>  generate_node: calling OpenAI...</span>
+<span class="key">>>>  generate_node: got post, cost=$0.000239</span>
+<span class="key">>>>  verify_node: passed=True, feedback=looks good</span>
+<span class="cmt"># WhatsApp message arrives on your phone</span>
+<span class="cmt"># You reply Y</span>
+<span class="key">>>>  webhook: received 'Y'</span>
+<span class="key">>>>  webhook: posting to LinkedIn...</span>
+<span class="key">>>>  webhook: posted! https://www.linkedin.com/feed/update/...</span>
+Run complete — cost: $0.0003 | posted: https://...</code></pre>
+    </div>
+
+    <!-- SECTION 6: DEPLOY -->
+    <div class="doc-section" id="deploy">
+      <div class="section-header">
+        <div class="section-num">6</div>
+        <h2>Deploying to Render</h2>
+      </div>
+
+      <div class="callout callout-warn">
+        <span class="callout-icon">⚠️</span>
+        <div>Render's free tier spins down after 15 minutes of inactivity. APScheduler won't fire reliably. Use <strong>cron-job.org</strong> (free) to trigger <code>POST /run</code> on schedule instead.</div>
+      </div>
+
+      <h3>Deploy Steps</h3>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Push code to GitHub. Confirm <code>.env</code> is in <code>.gitignore</code>.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>Go to <strong>render.com</strong> → New → Blueprint → connect your repo. Render reads <code>render.yaml</code> automatically and creates both the web service and Redis.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Go to your web service → <strong>Environment</strong> and add all variables from your <code>.env</code>.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><p>After deploy, update Twilio webhook to: <code>https://linkedin-agent.onrender.com/webhook/whatsapp</code></p></div></div>
+      </div>
+
+      <h3>cron-job.org Setup</h3>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <strong>cron-job.org</strong> → create free account → <strong>Create cronjob</strong>.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>URL: <code>https://linkedin-agent.onrender.com/run</code> — Method: POST.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Schedule: Monday and Thursday, 8:00 AM your timezone. Save and enable.</p></div></div>
+      </div>
+
+      <h3>render.yaml</h3>
+      <pre data-lang="yaml"><code><span class="key">services:</span>
+  - <span class="key">type:</span> web
+    <span class="key">name:</span> linkedin-agent
+    <span class="key">runtime:</span> python
+    <span class="key">buildCommand:</span> pip install -r requirements.txt
+    <span class="key">startCommand:</span> uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    <span class="key">envVars:</span>
+      - <span class="key">key:</span> REDIS_URL
+        <span class="key">fromService:</span>
+          <span class="key">name:</span> linkedin-redis
+          <span class="key">type:</span> redis
+          <span class="key">property:</span> connectionString
+
+  - <span class="key">type:</span> redis
+    <span class="key">name:</span> linkedin-redis
+    <span class="key">plan:</span> free
+    <span class="key">maxmemoryPolicy:</span> noeviction</code></pre>
+    </div>
+
+    <!-- SECTION 7: STRUCTURE -->
+    <div class="doc-section" id="structure">
+      <div class="section-header">
+        <div class="section-num">7</div>
+        <h2>Project Structure</h2>
+      </div>
+      <pre data-lang="tree"><code>linkedin-agent/
+├── agent/
+│   ├── <span class="fn">graph.py</span>           <span class="cmt"># LangGraph state machine</span>
+│   ├── <span class="fn">nodes.py</span>           <span class="cmt"># All agent node functions</span>
+│   ├── <span class="fn">edges.py</span>           <span class="cmt"># Conditional routing logic</span>
+│   └── <span class="fn">state.py</span>           <span class="cmt"># AgentState TypedDict</span>
+├── api/
+│   ├── <span class="fn">main.py</span>            <span class="cmt"># FastAPI app, /run and /health</span>
+│   ├── <span class="fn">scheduler.py</span>       <span class="cmt"># APScheduler cron job</span>
+│   └── <span class="fn">webhook.py</span>         <span class="cmt"># Twilio WhatsApp handler</span>
+├── core/
+│   ├── <span class="fn">config.py</span>          <span class="cmt"># Pydantic Settings, loads .env</span>
+│   └── <span class="fn">llm.py</span>             <span class="cmt"># OpenAI LLM instances</span>
+├── mcp_tools/
+│   ├── <span class="fn">apify_scraper.py</span>   <span class="cmt"># Apify news crawler</span>
+│   ├── <span class="fn">post_generator.py</span>  <span class="cmt"># OpenAI post generation</span>
+│   ├── <span class="fn">content_verifier.py</span><span class="cmt"># LLM quality checker</span>
+│   └── <span class="fn">linkedin_poster.py</span> <span class="cmt"># LinkedIn UGC API</span>
+├── <span class="fn">get_linkedin_token.py</span>  <span class="cmt"># One-time OAuth2 helper</span>
+├── <span class="fn">.env</span>                   <span class="cmt"># Credentials (never commit)</span>
+├── <span class="fn">render.yaml</span>            <span class="cmt"># Render deployment config</span>
+├── <span class="fn">requirements.txt</span>
+└── <span class="fn">README.md</span></code></pre>
+    </div>
+
+    <!-- SECTION 8: CHALLENGES -->
+    <div class="doc-section" id="challenges">
+      <div class="section-header">
+        <div class="section-num">8</div>
+        <h2>Challenges &amp; Solutions</h2>
+      </div>
+
+      <div class="challenge-card">
+        <h3>Apify Dataset Always Empty</h3>
+        <div class="challenge-row"><span class="challenge-label label-symptom">Symptom</span><p>Apify crawled 22 pages successfully but <code>scraped_articles</code> was always empty. <code>filter_node: got 0 articles</code>.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-cause">Root Cause</span><p>The Apify run object is not subscriptable. <code>run["defaultDatasetId"]</code> raises a <code>TypeError</code> silently inside the try/except, returning an empty list.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-fix">Fix</span></div>
+        <pre data-lang="python"><code><span class="cmt"># Wrong — raises TypeError silently</span>
+dataset_id = run[<span class="str">"defaultDatasetId"</span>]
+
+<span class="cmt"># Correct — attribute access</span>
+dataset_id = run.default_dataset_id</code></pre>
+      </div>
+
+      <div class="challenge-card">
+        <h3>Redis HELLO Command Error</h3>
+        <div class="challenge-row"><span class="challenge-label label-symptom">Symptom</span><p><code>redis.exceptions.ResponseError: unknown command 'HELLO'</code> on every Redis operation.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-cause">Root Cause</span><p><code>redis-py</code> v5+ sends a HELLO handshake. Windows Redis 3.x does not support this command.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-fix">Fix</span></div>
+        <pre data-lang="python"><code><span class="cmt"># Disable HELLO handshake with protocol=2</span>
+r = redis.<span class="fn">from_url</span>(settings.redis_url, <span class="key">protocol</span>=<span class="num2">2</span>)</code></pre>
+      </div>
+
+      <div class="challenge-card">
+        <h3>Post Generator vs Verifier Rule Conflict</h3>
+        <div class="challenge-row"><span class="challenge-label label-symptom">Symptom</span><p>Every generated post failed verification in a loop. Cost kept growing with no post ever passing.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-cause">Root Cause</span><p>Style prompt said end with hashtags. Verify prompt rule #4 said end with a question. Every post failed immediately.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-fix">Fix</span><p>Aligned both prompts: posts end with hashtags, not questions. Matched word count limits in both prompts (150–500 words).</p></div>
+      </div>
+
+      <div class="challenge-card">
+        <h3>WatchFiles Killing Agent Mid-Run</h3>
+        <div class="challenge-row"><span class="challenge-label label-symptom">Symptom</span><p><code>Run complete — cost: $0.0000 | posted: None</code> after Apify finished. Server restarted unexpectedly mid-run.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-cause">Root Cause</span><p>Running with <code>--reload</code> caused WatchFiles to detect package file changes and restart the server while the agent thread was running.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-fix">Fix</span></div>
+        <pre data-lang="bash"><code><span class="cmt"># Always run without --reload for full pipeline tests</span>
+uvicorn api.main:app --port 8000</code></pre>
+      </div>
+
+      <div class="challenge-card">
+        <h3>end_node Deleting Redis Session Too Early</h3>
+        <div class="challenge-row"><span class="challenge-label label-symptom">Symptom</span><p>Webhook received Y but reported <em>no active session</em>. Redis was always empty when webhook ran.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-cause">Root Cause</span><p><code>end_node</code> was deleting the session unconditionally. It ran immediately after <code>human_approval_node</code> saved the session, with <code>approval_status: pending</code>.</p></div>
+        <div class="challenge-row"><span class="challenge-label label-fix">Fix</span></div>
+        <pre data-lang="python"><code><span class="kw">def</span> <span class="fn">end_node</span>(state):
+    <span class="cmt"># Only delete if NOT waiting for approval</span>
+    <span class="kw">if</span> state.get(<span class="str">"approval_status"</span>) <span class="kw">not in</span> (<span class="str">"pending"</span>,):
+        session_id = state.get(<span class="str">"session_id"</span>)
+        <span class="kw">if</span> session_id:
+            r.delete(<span class="fn">f</span><span class="str">"session:{session_id}"</span>)</code></pre>
+      </div>
+    </div>
+
+    <!-- SECTION 9: USAGE -->
+    <div class="doc-section" id="usage">
+      <div class="section-header">
+        <div class="section-num">9</div>
+        <h2>How to Use</h2>
+      </div>
+
+      <h3>Automatic Mode</h3>
+      <p>Once deployed with cron-job.org, the agent runs every Monday and Thursday at 8 AM automatically. You receive a WhatsApp message with the draft:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reply</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Y</td><td>Approve — post is published to LinkedIn immediately</td></tr>
+            <tr><td>E: make it shorter</td><td>Edit — agent regenerates with your instruction</td></tr>
+            <tr><td>S</td><td>Skip — post is discarded, nothing published</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Manual Mode</h3>
+      <pre data-lang="bash"><code><span class="cmt"># Trigger a run anytime</span>
+curl -X POST https://linkedin-agent.onrender.com/run
+
+<span class="cmt"># Health check</span>
+curl https://linkedin-agent.onrender.com/health
+<span class="cmt"># → {"status": "ok"}</span></code></pre>
+
+      <h3>Maintenance</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Issue</th><th>Resolution</th></tr></thead>
+          <tbody>
+            <tr><td>LinkedIn token expires</td><td>Re-run <code>get_linkedin_token.py</code>, update <code>LINKEDIN_ACCESS_TOKEN</code> in Render env (every 60 days)</td></tr>
+            <tr><td>Twilio sandbox expires</td><td>Re-send join code from WhatsApp</td></tr>
+            <tr><td>Post quality issues</td><td>Edit <code>STYLE_PROMPT</code> in <code>post_generator.py</code></td></tr>
+            <tr><td>Apify credits low</td><td>Monitor at apify.com → Billing. Free tier = $5/month</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      <span>LinkedIn AI Agent · Built by Vetrivel</span>
+      <span><a href="https://github.com/Vetrivel07/linkedin-agent" style="color:var(--accent);text-decoration:none;">github.com/Vetrivel07/linkedin-agent</a></span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('.doc-section');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const sectionIds = ['about','workflow','prerequisites','openai','apify','twilio','linkedin','redis','webhook','setup','deploy','structure','challenges','usage'];
+
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+      if (window.scrollY >= section.offsetTop - 120) {
+        current = section.getAttribute('id');
+      }
+    });
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) {
+        link.classList.add('active');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

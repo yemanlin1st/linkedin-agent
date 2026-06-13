@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+langgraph
+langchain
+langchain-openai
+langchain-core
+openai
+apify-client
+twilio
+redis
+python-dotenv
+httpx
+apscheduler
+requests
+pydantic
+pydantic-settings
