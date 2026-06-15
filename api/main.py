@@ -18,5 +18,6 @@ async def health():
 @app.post("/run")
 async def manual_run():
     from api.scheduler import run_agent
-    asyncio.create_task(run_agent())
+    # asyncio.create_task(run_agent())
+    await run_agent()
     return {"status": "agent started"}
