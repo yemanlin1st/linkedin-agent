@@ -35,3 +35,22 @@ class NewsWatchTests(unittest.TestCase):
         self.assertEqual(len(parse("ncsc-uk",uk)),1)
         self.assertEqual(len(parse("nist-cyber",uk)),0)
         self.assertEqual(len(parse("ncsc-uk",RSS)),0)
+
+    def test_transient_retry(self):
+        from unittest.mock import patch
+        from core.news_watch import fetch_with_retry
+        with patch("core.news_watch.fetch",side_effect=[TimeoutError(),[]]) as f, patch("core.news_watch.time.sleep"):
+            self.assertEqual(fetch_with_retry("nist-cyber"),[])
+            self.assertEqual(f.call_count,2)
+    def test_persistent_failure(self):
+        from unittest.mock import patch
+        from core.news_watch import fetch_with_retry
+        with patch("core.news_watch.fetch",side_effect=TimeoutError) as f, patch("core.news_watch.time.sleep"):
+            with self.assertRaises(TimeoutError): fetch_with_retry("nist-cyber")
+            self.assertEqual(f.call_count,2)
+    def test_invalid_feed_not_retried(self):
+        from unittest.mock import patch
+        from core.news_watch import fetch_with_retry
+        with patch("core.news_watch.fetch",side_effect=ValueError) as f:
+            with self.assertRaises(ValueError): fetch_with_retry("nist-cyber")
+            self.assertEqual(f.call_count,1)
