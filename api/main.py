@@ -112,3 +112,29 @@ def candidates(limit: int = 10):
         return rank(list_items(),limit=limit)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
+
+# Local browser console: static code only; all editorial data requires bearer authentication.
+from pathlib import Path
+from fastapi.responses import FileResponse
+_UI_DIR = Path(__file__).resolve().parent
+_UI_HEADERS = {
+    "Cache-Control":"no-store",
+    "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options":"nosniff",
+    "Referrer-Policy":"no-referrer",
+    "X-Frame-Options":"DENY",
+}
+@app.get("/studio",include_in_schema=False)
+def studio():
+    return FileResponse(_UI_DIR/"editorial_console.html",media_type="text/html",headers=_UI_HEADERS)
+
+@app.get("/studio.js",include_in_schema=False)
+def studio_js():
+    return FileResponse(_UI_DIR/"editorial_console.js",media_type="application/javascript",headers=_UI_HEADERS)
+
+@app.middleware("http")
+async def prevent_private_caching(request,call_next):
+    response=await call_next(request)
+    response.headers["Cache-Control"]="no-store"
+    response.headers["X-Content-Type-Options"]="nosniff"
+    return response
