@@ -87,28 +87,7 @@ def human_approval_node(state: AgentState) -> AgentState:
     save_state = {**state, "session_id": session_id}
     r.setex(f"session:{session_id}", 3600, json.dumps(save_state))
 
-    client = Client(
-        settings.twilio_account_sid,
-        settings.twilio_auth_token
-    )
-
-    message = (
-        f"*LinkedIn post ready*\n\n"
-        f"{draft}\n\n"
-        f"---\n"
-        f"Reply:\n"
-        f"*Y* — post it\n"
-        f"*E: your instruction* — edit it\n"
-        f"*S* — skip\n\n"
-        f"Session: {session_id[:8]}"
-    )
-
-    client.messages.create(
-        from_=settings.twilio_whatsapp_from,
-        to=settings.your_whatsapp_number,
-        body=message,
-    )
-
+    # Draft-only staging: no outbound notification until approval is qualified.
     return {**state, "session_id": session_id, "approval_status": "pending"}
 
 
