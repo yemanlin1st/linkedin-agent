@@ -1,36 +1,64 @@
-import asyncio
 import hmac
 import os
 from dotenv import load_dotenv
 load_dotenv(override=False)
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Depends
+from pydantic import BaseModel
 from api.webhook import router as webhook_router
-from api.scheduler import start_scheduler, scheduler
+from core.drafts import create_draft, list_drafts, decide
 
 app = FastAPI(title="LinkedIn Agent — controlled staging")
 app.include_router(webhook_router)
+_scheduler = None
+
+def authorize(authorization: str = Header(default="")):
+    token = os.getenv("AGENT_RUN_TOKEN", "")
+    if len(token)<32 or not hmac.compare_digest(authorization, "Bearer "+token):
+        raise HTTPException(status_code=403, detail="Forbidden")
 
 @app.on_event("startup")
 async def startup():
-    if os.getenv("ENABLE_SCHEDULER", "false").lower() == "true":
+    global _scheduler
+    if os.getenv("ENABLE_SCHEDULER","false").lower()=="true" and os.getenv("ENABLE_GENERATION","false").lower()=="true":
+        from api.scheduler import start_scheduler, scheduler
         start_scheduler()
+        _scheduler=scheduler
 
 @app.on_event("shutdown")
 async def shutdown():
-    if scheduler.running:
-        scheduler.shutdown(wait=False)
+    if _scheduler and _scheduler.running:
+        _scheduler.shutdown(wait=False)
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "mode": "draft-only", "scheduler_running": scheduler.running}
+    return {"status":"ok","mode":"draft-only","scheduler_running":bool(_scheduler and _scheduler.running),"publication_enabled":False}
 
-@app.post("/run")
-async def manual_run(authorization: str = Header(default="")):
-    token = os.getenv("AGENT_RUN_TOKEN", "")
-    if len(token) < 32 or not hmac.compare_digest(authorization, "Bearer " + token):
-        raise HTTPException(status_code=403, detail="Forbidden")
-    if os.getenv("ENABLE_GENERATION", "false").lower() != "true":
-        raise HTTPException(status_code=503, detail="Generation disabled")
+class DraftInput(BaseModel):
+    body: str
+class DecisionInput(BaseModel):
+    digest: str
+    decision: str
+
+@app.get("/drafts",dependencies=[Depends(authorize)])
+def drafts():
+    return list_drafts()
+
+@app.post("/drafts",dependencies=[Depends(authorize)])
+def draft(data: DraftInput):
+    try: return create_draft(data.body)
+    except ValueError as exc: raise HTTPException(422, str(exc))
+
+@app.post("/drafts/{draft_id}/decision",dependencies=[Depends(authorize)])
+def review(draft_id: str, data: DecisionInput):
+    try: return decide(draft_id,data.digest,data.decision)
+    except ValueError as exc: raise HTTPException(409,str(exc))
+
+@app.post("/run",dependencies=[Depends(authorize)])
+async def manual_run():
+    if os.getenv("ENABLE_GENERATION","false").lower()!="true":
+        raise HTTPException(503,"Generation disabled")
+    if not all(os.getenv(x) for x in ("OPENAI_API_KEY","APIFY_API_TOKEN")):
+        raise HTTPException(503,"Generation providers not configured")
     from api.scheduler import run_agent
     await run_agent()
-    return {"status": "draft run completed"}
+    return {"status":"draft run completed; inspect queue"}
