@@ -1,4 +1,5 @@
 """Durable, local-only editorial queue. No external side effects."""
+from contextlib import contextmanager
 import hashlib
 import os
 import sqlite3
@@ -19,24 +20,33 @@ def connect(path=None):
         created INTEGER NOT NULL, decided INTEGER)""")
     return db
 
+@contextmanager
+def session(path=None):
+    db = connect(path)
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
 def create_draft(body, path=None):
     body = body.strip()
     if not body or len(body)>3000:
         raise ValueError("Draft must contain 1 to 3000 characters")
     item = {"id":str(uuid.uuid4()), "body":body, "digest":hashlib.sha256(body.encode()).hexdigest(),
             "status":"pending", "created":int(time.time())}
-    with connect(path) as db:
+    with session(path) as db:
         db.execute("INSERT INTO drafts(id,body,digest,status,created) VALUES(:id,:body,:digest,:status,:created)",item)
     return item
 
 def list_drafts(path=None):
-    with connect(path) as db:
+    with session(path) as db:
         return [dict(r) for r in db.execute("SELECT * FROM drafts ORDER BY created DESC LIMIT 100")]
 
 def decide(id, digest, decision, path=None):
     if decision not in ("approved","skipped"):
         raise ValueError("Invalid decision")
-    with connect(path) as db:
+    with session(path) as db:
         cur=db.execute("UPDATE drafts SET status=?,decided=? WHERE id=? AND digest=? AND status='pending'",
                        (decision,int(time.time()),id,digest))
         if cur.rowcount!=1:
