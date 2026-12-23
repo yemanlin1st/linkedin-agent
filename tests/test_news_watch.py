@@ -29,3 +29,9 @@ class NewsWatchTests(unittest.TestCase):
             self.assertEqual(store(rows,path),1)
             self.assertEqual(store(rows,path),0)
             self.assertEqual(len(list_items(path)),1)
+
+    def test_source_specific_domains(self):
+        uk=RSS.replace(b"www.nist.gov",b"www.ncsc.gov.uk")
+        self.assertEqual(len(parse("ncsc-uk",uk)),1)
+        self.assertEqual(len(parse("nist-cyber",uk)),0)
+        self.assertEqual(len(parse("ncsc-uk",RSS)),0)
