@@ -43,7 +43,7 @@ def parse(source,raw):
         parts=urlsplit(url)
         if not title or parts.scheme!="https" or parts.hostname not in SOURCE_DOMAINS[source] or parts.username or parts.password or len(url)>2000:
             continue
-        rows.append((source,url,title,str(item.get("published",item.get("updated","")))[:100],int(time.time())))
+        rows.append((source,url,title,str(dict(item).get("published") or dict(item).get("updated") or "")[:100],int(time.time())))
     return rows
 
 def init(db):
