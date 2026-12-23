@@ -12,13 +12,17 @@ async function api(path,body){
  if(generation!==epoch)throw Error("Session verrouillée");
  if(r.status===403){lock();throw Error("Jeton refusé.");}
  if(!r.ok)throw Error("Opération refusée (HTTP "+r.status+").");
- return r.json();
+ const data=await r.json();
+ if(generation!==epoch)throw Error("Session verrouillée");
+ return data;
 }
 function lock(){epoch++;token="";$("token").value="";$("workspace").hidden=true;for(const id of ["drafts","candidates"])$(id).replaceChildren();for(const id of ["facts","body","source","topic"])$(id).value="";$("reviewed").checked=false;status("Console verrouillée.");}
 async function run(b,fn){b.disabled=true;try{await fn();}catch(e){status(e.message);}finally{b.disabled=false;}}
 function safeLink(url){try{const u=new URL(url);return u.protocol==="https:"&&["www.nist.gov","nist.gov","www.ncsc.gov.uk","ncsc.gov.uk"].includes(u.hostname)&&!u.username&&!u.password;}catch{return false;}}
 async function refresh(){
+ const generation=epoch;
  const [candidates,drafts]=await Promise.all([api("/watch/candidates"),api("/drafts")]);
+ if(generation!==epoch)throw Error("Session verrouillée");
  $("candidates").replaceChildren();$("drafts").replaceChildren();
  if(!candidates.length)$("candidates").append(el("p","Aucun sujet prioritaire."));
  for(const c of candidates){
