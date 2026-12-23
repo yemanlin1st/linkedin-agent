@@ -10,7 +10,9 @@ from core.drafts import session
 SOURCES = {
     "nist-cyber": "https://www.nist.gov/news-events/cybersecurity/rss.xml",
     "nist-standards": "https://www.nist.gov/news-events/standards/rss.xml",
+    "ncsc-uk": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
 }
+SOURCE_DOMAINS = {"nist-cyber": {"www.nist.gov","nist.gov"}, "nist-standards": {"www.nist.gov","nist.gov"}, "ncsc-uk": {"www.ncsc.gov.uk","ncsc.gov.uk"}}
 MAX_BYTES=2_000_000
 MAX_ITEMS=40
 
@@ -38,7 +40,7 @@ def parse(source,raw):
         title=" ".join(str(item.get("title","")).split())[:300]
         url=str(item.get("link",""))
         parts=urlsplit(url)
-        if not title or parts.scheme!="https" or parts.hostname not in ("www.nist.gov","nist.gov") or parts.username or parts.password or len(url)>2000:
+        if not title or parts.scheme!="https" or parts.hostname not in SOURCE_DOMAINS[source] or parts.username or parts.password or len(url)>2000:
             continue
         rows.append((source,url,title,str(item.get("published",item.get("updated","")))[:100],int(time.time())))
     return rows
