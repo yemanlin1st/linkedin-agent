@@ -23,11 +23,17 @@ def source_draft(url, facts, language, reviewed, path=None):
     notes=facts.strip()
     proof=json.dumps({"source":source,"notes":notes,"language":language},sort_keys=True,ensure_ascii=False)
     evidence=hashlib.sha256(proof.encode()).hexdigest()
+    # Preflight before expensive inference; final check below is transactional.
+    with session(path) as db:
+        exists=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='draft_provenance'").fetchone()
+        if exists and db.execute("SELECT 1 FROM draft_provenance WHERE evidence_sha256=?",(evidence,)).fetchone():
+            raise ValueError("A draft already exists for these source notes and language")
     body=compose(source["title"][:160],notes,language).strip()
     if not body or len(body)>3000:
         raise ValueError("Invalid generated draft")
     item={"id":str(uuid.uuid4()),"body":body,"digest":hashlib.sha256(body.encode()).hexdigest(),"status":"pending","created":int(time.time())}
     with session(path) as db:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("""CREATE TABLE IF NOT EXISTS draft_provenance (
             draft_id TEXT PRIMARY KEY REFERENCES drafts(id),
             evidence_sha256 TEXT UNIQUE NOT NULL, evidence_json TEXT NOT NULL,
