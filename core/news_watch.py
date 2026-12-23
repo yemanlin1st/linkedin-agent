@@ -76,14 +76,35 @@ def fetch_with_retry(source):
         time.sleep(1)
     raise RuntimeError("Unreachable retry state")
 
-def collect():
+def init_collection_state(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS collection_state (
+        source TEXT PRIMARY KEY, last_attempt INTEGER NOT NULL,
+        last_success INTEGER, status TEXT NOT NULL CHECK(status IN ('ok','empty','error')),
+        received INTEGER, new_items INTEGER, error_kind TEXT)""")
+
+def record_collection(source, result, path=None):
+    now=int(time.time())
+    failed="error" in result
+    status="error" if failed else ("ok" if result["received"] else "empty")
+    with session(path) as db:
+        init_collection_state(db)
+        db.execute("""INSERT INTO collection_state VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(source) DO UPDATE SET last_attempt=excluded.last_attempt,
+            last_success=COALESCE(excluded.last_success,collection_state.last_success),
+            status=excluded.status, received=excluded.received,
+            new_items=excluded.new_items,error_kind=excluded.error_kind""",
+            (source,now,None if failed else now,status,result.get("received"),
+             result.get("new"),result.get("error")))
+
+def collect(path=None):
     results={}
     for source in SOURCES:
         try:
             rows=fetch_with_retry(source)
-            results[source]={"received":len(rows),"new":store(rows)}
+            results[source]={"received":len(rows),"new":store(rows,path)}
         except Exception as exc:
             results[source]={"error":type(exc).__name__}
+        record_collection(source,results[source],path)
     return results
 
 if __name__=="__main__":
