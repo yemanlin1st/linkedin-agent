@@ -142,3 +142,8 @@ async def prevent_private_caching(request,call_next):
     response.headers["Cache-Control"]="no-store"
     response.headers["X-Content-Type-Options"]="nosniff"
     return response
+
+@app.get("/operations/status",dependencies=[Depends(authorize)])
+def operations_status():
+    from core.operations_report import report
+    return report()
