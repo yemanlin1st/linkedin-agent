@@ -103,3 +103,12 @@ def source_provenance(draft_id: str):
     if result is None:
         raise HTTPException(404,"No linked source evidence")
     return result
+
+@app.get("/watch/candidates",dependencies=[Depends(authorize)])
+def candidates(limit: int = 10):
+    from core.editorial_intel import rank
+    from core.news_watch import list_items
+    try:
+        return rank(list_items(),limit=limit)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
