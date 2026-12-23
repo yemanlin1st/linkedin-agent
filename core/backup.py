@@ -9,12 +9,15 @@ from contextlib import closing
 from datetime import datetime,timezone
 from pathlib import Path
 
-def snapshot(source,directory):
+def snapshot(source,directory,max_copies=52,max_bytes=256*1024*1024):
     source=Path(source).resolve(strict=True)
     directory=Path(directory)
     directory.mkdir(mode=0o700,parents=True,exist_ok=True)
     if directory.is_symlink() or directory.stat().st_mode & 0o077:
         raise ValueError("Backup directory must be private")
+    copies=list(directory.glob("drafts-*.sqlite3"))
+    if len(copies)>=max_copies or sum(p.stat().st_size for p in copies)+source.stat().st_size>max_bytes:
+        raise RuntimeError("Backup budget reached; archive existing snapshots before continuing")
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     final=directory/("drafts-"+stamp+".sqlite3")
     fd,tmp=tempfile.mkstemp(dir=directory,prefix=".snapshot-")
@@ -24,6 +27,8 @@ def snapshot(source,directory):
             src.backup(dst)
             if dst.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
                 raise RuntimeError("Backup integrity failed")
+        if sum(p.stat().st_size for p in copies)+os.stat(tmp).st_size>max_bytes:
+            raise RuntimeError("Backup byte budget exceeded")
         with open(tmp,"rb") as handle:
             os.fsync(handle.fileno())
         os.link(tmp,final)
