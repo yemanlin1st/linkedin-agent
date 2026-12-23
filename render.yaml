@@ -2,9 +2,15 @@ services:
   - type: web
     name: linkedin-agent
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: uv sync --locked
+    startCommand: uv run --no-sync uvicorn api.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: ENABLE_SCHEDULER
+        value: "false"
+      - key: ENABLE_GENERATION
+        value: "false"
+      - key: AGENT_RUN_TOKEN
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: APIFY_API_TOKEN
