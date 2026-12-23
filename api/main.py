@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import hmac
 import os
 from dotenv import load_dotenv
@@ -7,8 +8,6 @@ from pydantic import BaseModel
 from api.webhook import router as webhook_router
 from core.drafts import create_draft, list_drafts, decide
 
-app = FastAPI(title="LinkedIn Agent — controlled staging")
-app.include_router(webhook_router)
 _scheduler = None
 
 def authorize(authorization: str = Header(default="")):
@@ -16,18 +15,23 @@ def authorize(authorization: str = Header(default="")):
     if len(token)<32 or not hmac.compare_digest(authorization, "Bearer "+token):
         raise HTTPException(status_code=403, detail="Forbidden")
 
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app):
     global _scheduler
     if os.getenv("ENABLE_SCHEDULER","false").lower()=="true" and os.getenv("ENABLE_GENERATION","false").lower()=="true":
         from api.scheduler import start_scheduler, scheduler
         start_scheduler()
         _scheduler=scheduler
 
-@app.on_event("shutdown")
-async def shutdown():
-    if _scheduler and _scheduler.running:
-        _scheduler.shutdown(wait=False)
+    try:
+        yield
+    finally:
+        if _scheduler and _scheduler.running:
+            _scheduler.shutdown(wait=False)
+        _scheduler = None
+
+app = FastAPI(title="LinkedIn Agent — controlled staging", lifespan=lifespan)
+app.include_router(webhook_router)
 
 @app.get("/health")
 async def health():
