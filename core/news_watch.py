@@ -1,0 +1,80 @@
+"""Read-only public-source watch; no scraping, drafting or publishing."""
+import argparse
+import json
+import time
+from urllib.parse import urlsplit
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+import feedparser
+from core.drafts import session
+
+SOURCES = {
+    "nist-cyber": "https://www.nist.gov/news-events/cybersecurity/rss.xml",
+    "nist-standards": "https://www.nist.gov/news-events/standards/rss.xml",
+}
+MAX_BYTES=2_000_000
+MAX_ITEMS=40
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        raise ValueError("Unexpected feed redirect; review source configuration")
+
+def fetch(source):
+    url=SOURCES[source]
+    with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"PEFY-Editorial-RSS/1.0","Accept":"application/rss+xml, application/xml, text/xml"}),timeout=12) as response:
+        raw=response.read(MAX_BYTES+1)
+    if len(raw)>MAX_BYTES: raise ValueError("Feed exceeds size limit")
+    return parse(source,raw)
+
+def parse(source,raw):
+    if source not in SOURCES or len(raw)>MAX_BYTES:
+        raise ValueError("Invalid source or size")
+    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+        raise ValueError("XML declarations forbidden")
+    feed=feedparser.parse(raw)
+    if feed.bozo or not feed.version:
+        raise ValueError("Invalid RSS/Atom document")
+    rows=[]
+    for item in feed.entries[:MAX_ITEMS]:
+        title=" ".join(str(item.get("title","")).split())[:300]
+        url=str(item.get("link",""))
+        parts=urlsplit(url)
+        if not title or parts.scheme!="https" or parts.hostname not in ("www.nist.gov","nist.gov") or parts.username or parts.password or len(url)>2000:
+            continue
+        rows.append((source,url,title,str(item.get("published",item.get("updated","")))[:100],int(time.time())))
+    return rows
+
+def init(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS news_items (
+        source TEXT NOT NULL, url TEXT PRIMARY KEY, title TEXT NOT NULL,
+        published TEXT, collected INTEGER NOT NULL)""")
+
+def store(rows,path=None):
+    with session(path) as db:
+        init(db)
+        before=db.total_changes
+        db.executemany("INSERT OR IGNORE INTO news_items VALUES(?,?,?,?,?)",rows)
+        return db.total_changes-before
+
+def list_items(path=None):
+    with session(path) as db:
+        init(db)
+        return [dict(r) for r in db.execute("SELECT * FROM news_items ORDER BY collected DESC,rowid DESC LIMIT 100")]
+
+def collect():
+    results={}
+    for source in SOURCES:
+        try:
+            rows=fetch(source)
+            results[source]={"received":len(rows),"new":store(rows)}
+        except Exception as exc:
+            results[source]={"error":type(exc).__name__}
+    return results
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action",choices=["collect","list"])
+    a=p.parse_args()
+    result=collect() if a.action=="collect" else list_items()
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    if a.action=="collect" and any("error" in r for r in result.values()):
+        raise SystemExit(1)
