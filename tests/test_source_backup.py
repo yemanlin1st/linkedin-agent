@@ -41,3 +41,10 @@ class SourceBackupTests(unittest.TestCase):
         result=verify_restore(b)
         self.assertEqual(result["counts"],{"drafts":1,"news_items":1,"draft_provenance":1})
         self.assertEqual(b.stat().st_mode & 0o777,0o600)
+
+    def test_backup_limit_preserves_existing(self):
+        directory=Path(self.tmp.name)/"bounded"
+        first=snapshot(self.path,directory,max_copies=1)
+        with self.assertRaises(RuntimeError): snapshot(self.path,directory,max_copies=1)
+        self.assertTrue(first.exists())
+        self.assertEqual(len(list(directory.glob("drafts-*.sqlite3"))),1)
