@@ -77,3 +77,29 @@ def local_draft(data: LocalDraftInput):
         raise HTTPException(422,str(exc))
     except Exception:
         raise HTTPException(503,"Local generation unavailable; no cloud fallback")
+
+from pydantic import StrictBool
+
+class SourceDraftInput(BaseModel):
+    url: str
+    facts: str
+    language: str = "fr"
+    reviewed: StrictBool
+
+@app.post("/drafts/source",dependencies=[Depends(authorize)])
+def source_draft_route(data: SourceDraftInput):
+    from core.source_drafts import source_draft
+    try:
+        return source_draft(data.url,data.facts,data.language,data.reviewed)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Source draft unavailable")
+
+@app.get("/drafts/{draft_id}/provenance",dependencies=[Depends(authorize)])
+def source_provenance(draft_id: str):
+    from core.source_drafts import provenance
+    result=provenance(draft_id)
+    if result is None:
+        raise HTTPException(404,"No linked source evidence")
+    return result
