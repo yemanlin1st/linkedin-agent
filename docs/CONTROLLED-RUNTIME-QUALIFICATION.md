@@ -1,0 +1,7 @@
+# Controlled runtime qualification
+
+Verified 2026-12-23 on an authorized Rocky Linux host, checkout aea0817. Python 3.14.10 and uv available; import checks for 14 modules passed. User systemd service active/enabled, restart on failure configured, linger enabled; loopback only. Local authorization token and SQLite file mode 0600, private state directory mode 0700. No credentials or host-specific data included here.
+
+Evidence: 9/9 existing unit tests; 6/6 live HTTP checks (health 200, drafts unauthorized 403, drafts authorized 200, run unauthorized 403, generation disabled 503, WhatsApp disabled 503); 7/7 isolated API checks including draft creation, digest binding, repeat approval rejection, persisted approval, and publication hard interlock. No live queue mutation in isolated tests. Reboot not exercised. Starlette test client emits a deprecation warning for httpx integration; review locked dependencies before changes.
+
+Status: GO for private manual editorial draft queue. HOLD autonomous generation, WhatsApp and publication. Provider credentials and LinkedIn OAuth authorization not verified; no external calls or publication tested. Redis server absent and not required for this SQLite draft mode. No public exposure, no subscription purchase, no merge to main. Before external activation qualify budget, signed sender-bound approval, durable publication reconciliation and official API permissions. No stealth scraping, automatic unsolicited outreach, or unapproved publication.
