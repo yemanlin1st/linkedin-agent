@@ -62,3 +62,18 @@ async def manual_run():
     from api.scheduler import run_agent
     await run_agent()
     return {"status":"draft run completed; inspect queue"}
+
+class LocalDraftInput(BaseModel):
+    topic: str
+    facts: str
+    language: str = "fr"
+
+@app.post("/drafts/local", dependencies=[Depends(authorize)])
+def local_draft(data: LocalDraftInput):
+    from core.local_editor import generate_draft
+    try:
+        return generate_draft(data.topic,data.facts,data.language)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))
+    except Exception:
+        raise HTTPException(503,"Local generation unavailable; no cloud fallback")
