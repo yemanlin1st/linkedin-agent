@@ -1,6 +1,6 @@
 import uuid
 import json
-import redis
+from core.drafts import create_draft
 from agent.state import AgentState
 from mcp_tools.apify_scraper import scrape_ai_news
 from mcp_tools.post_generator import generate_post
@@ -10,7 +10,7 @@ from core.config import get_settings
 from twilio.rest import Client
 
 settings = get_settings()
-r = redis.from_url(settings.redis_url, protocol=2)
+
 
 
 def scrape_node(state: AgentState) -> AgentState:
@@ -81,14 +81,10 @@ def verify_node(state: AgentState) -> AgentState:
 
 
 def human_approval_node(state: AgentState) -> AgentState:
-    session_id = str(uuid.uuid4())
-    draft      = state.get("draft_post", "")
-
-    save_state = {**state, "session_id": session_id}
-    r.setex(f"session:{session_id}", 3600, json.dumps(save_state))
-
-    # Draft-only staging: no outbound notification until approval is qualified.
-    return {**state, "session_id": session_id, "approval_status": "pending"}
+    if not state.get("verify_passed") or not state.get("draft_post"):
+        return {**state, "approval_status": "rejected", "error": "No verified draft"}
+    item=create_draft(state["draft_post"])
+    return {**state,"session_id":item["id"],"approval_status":"pending"}
 
 
 def post_node(state: AgentState) -> AgentState:
@@ -111,11 +107,5 @@ def post_node(state: AgentState) -> AgentState:
 
 
 def end_node(state: AgentState) -> AgentState:
-    # only delete session if already posted or skipped, NOT if pending
-    if state.get("approval_status") not in ("pending",):
-        session_id = state.get("session_id")
-        if session_id:
-            r.delete(f"session:{session_id}")
-
     print(f"Run complete — cost: ${state.get('token_cost', 0):.4f} | posted: {state.get('posted_url', 'not posted')}")
     return state
