@@ -29,6 +29,7 @@ class SourceBackupTests(unittest.TestCase):
         source_draft(self.url,"Reviewed notes","fr",True,self.path)
         with self.assertRaises(ValueError): source_draft(self.url,"Reviewed notes","fr",True,self.path)
         self.assertEqual(len(list_drafts(self.path)),1)
+        self.assertEqual(mock.call_count,1)
     @patch("core.source_drafts.compose",side_effect=RuntimeError)
     def test_generation_failure(self,mock):
         with self.assertRaises(RuntimeError): source_draft(self.url,"Notes","fr",True,self.path)
