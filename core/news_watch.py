@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 from urllib.parse import urlsplit
+from urllib.error import URLError, HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 import feedparser
 from core.drafts import session
@@ -62,11 +63,24 @@ def list_items(path=None):
         init(db)
         return [dict(r) for r in db.execute("SELECT * FROM news_items ORDER BY collected DESC,rowid DESC LIMIT 100")]
 
+def fetch_with_retry(source):
+    for attempt in range(2):
+        try:
+            return fetch(source)
+        except HTTPError as exc:
+            if attempt or exc.code not in (408,429,500,502,503,504):
+                raise
+        except (TimeoutError, URLError, ConnectionError):
+            if attempt:
+                raise
+        time.sleep(1)
+    raise RuntimeError("Unreachable retry state")
+
 def collect():
     results={}
     for source in SOURCES:
         try:
-            rows=fetch(source)
+            rows=fetch_with_retry(source)
             results[source]={"received":len(rows),"new":store(rows)}
         except Exception as exc:
             results[source]={"error":type(exc).__name__}
