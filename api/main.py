@@ -1,6 +1,8 @@
 import asyncio
 import hmac
 import os
+from dotenv import load_dotenv
+load_dotenv(override=False)
 from fastapi import FastAPI, Header, HTTPException
 from api.webhook import router as webhook_router
 from api.scheduler import start_scheduler, scheduler
