@@ -1,11 +1,14 @@
 import asyncio
+import os
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from agent.graph import agent_graph
 from agent.state import AgentState
 
-scheduler = AsyncIOScheduler()
+scheduler = AsyncIOScheduler(timezone="Africa/Abidjan")
 
 async def run_agent():
+    if os.getenv("ENABLE_GENERATION", "false").lower() != "true":
+        return
     initial_state: AgentState = {
         "topic":            None,
         "schedule_run":     True,
@@ -31,5 +34,9 @@ def start_scheduler():
         day_of_week="mon,thu",
         hour=8,
         minute=0,
+        id="editorial_draft",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
     )
     scheduler.start()
