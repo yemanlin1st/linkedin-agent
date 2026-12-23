@@ -24,3 +24,21 @@ class OperationsReportTests(unittest.TestCase):
             self.assertEqual(r["draft_counts"],{})
             self.assertEqual(r["reference_counts"],{})
             self.assertIsNone(r["last_new_reference_unix"])
+
+    def test_collection_freshness_failure_and_recovery(self):
+        from unittest.mock import patch
+        from core.news_watch import record_collection
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"status.sqlite3"
+            self.assertEqual(report(path)["collection_status"]["nist-cyber"]["status"],"unknown")
+            with patch("core.news_watch.time.time",return_value=100):
+                record_collection("nist-cyber",{"received":0,"new":0},path)
+            self.assertEqual(report(path)["collection_status"]["nist-cyber"]["status"],"empty")
+            with patch("core.news_watch.time.time",return_value=200):
+                record_collection("nist-cyber",{"error":"TimeoutError"},path)
+            r=report(path)["collection_status"]["nist-cyber"]
+            self.assertEqual((r["status"],r["last_attempt"],r["last_success"]),("error",200,100))
+            with patch("core.news_watch.time.time",return_value=300):
+                record_collection("nist-cyber",{"received":10,"new":0},path)
+            r=report(path)["collection_status"]["nist-cyber"]
+            self.assertEqual((r["status"],r["last_attempt"],r["last_success"],r["new_items"]),("ok",300,300,0))
