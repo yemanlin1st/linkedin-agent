@@ -45,7 +45,9 @@ def call(path, payload=None, auth=True):
 def main():
     p=argparse.ArgumentParser(description="Private editorial drafts only; no publication")
     sub=p.add_subparsers(dest="command",required=True)
-    sub.add_parser("status"); sub.add_parser("list")
+    sub.add_parser("status"); sub.add_parser("list"); sub.add_parser("candidates")
+    source=sub.add_parser("source"); source.add_argument("--url",required=True); source.add_argument("--language",choices=["fr","en"],default="fr"); source.add_argument("--reviewed",action="store_true",required=True)
+    proof=sub.add_parser("provenance"); proof.add_argument("id")
     g=sub.add_parser("generate")
     g.add_argument("--topic",required=True)
     g.add_argument("--language",choices=["fr","en"],default="fr")
@@ -56,6 +58,9 @@ def main():
     try:
         if a.command=="status": result=call("/health",auth=False)
         elif a.command=="list": result=call("/drafts")
+        elif a.command=="candidates": result=call("/watch/candidates")
+        elif a.command=="provenance": result=call("/drafts/"+str(uuid.UUID(a.id))+"/provenance")
+        elif a.command=="source": result=call("/drafts/source",{"url":a.url,"facts":sys.stdin.read(1401),"language":a.language,"reviewed":a.reviewed})
         elif a.command=="create": result=call("/drafts",{"body":sys.stdin.read(3001)})
         elif a.command=="generate": result=call("/drafts/local",{"topic":a.topic,"facts":sys.stdin.read(1401),"language":a.language})
         else:
