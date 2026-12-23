@@ -17,7 +17,7 @@ async function api(path,body){
  return data;
 }
 function lock(){epoch++;token="";$("token").value="";$("workspace").hidden=true;for(const id of ["drafts","candidates"])$(id).replaceChildren();for(const id of ["facts","body","source","topic"])$(id).value="";$("reviewed").checked=false;status("Console verrouillée.");}
-async function run(b,fn){b.disabled=true;try{await fn();}catch(e){status(e.message);}finally{b.disabled=false;}}
+async function run(b,fn){if(b)b.disabled=true;try{await fn();}catch(e){status(e.message);}finally{if(b)b.disabled=false;}}
 function safeLink(url){try{const u=new URL(url);return u.protocol==="https:"&&["www.nist.gov","nist.gov","www.ncsc.gov.uk","ncsc.gov.uk"].includes(u.hostname)&&!u.username&&!u.password;}catch{return false;}}
 async function refresh(){
  const generation=epoch;
